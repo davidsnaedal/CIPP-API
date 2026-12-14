@@ -79,14 +79,14 @@ Function Invoke-ExecExtensionSync {
                     }
                     #Write-Host ($InputObject | ConvertTo-Json)
                     $InstanceId = Start-CIPPOrchestrator -InputObject $InputObject
-                    Write-Host "Started permissions orchestration with ID = '$InstanceId'"
+                    Write-Information "Started permissions orchestration with ID = '$InstanceId'"
                     $Results = [pscustomobject]@{'Results' = "NinjaOne Synchronization Queuing $(($TenantsToProcess | Measure-Object).count) Tenants" }
 
                 }
             } catch {
                 $StatusCode = [HttpStatusCode]::InternalServerError
                 $Results = [pscustomobject]@{'Results' = "Could not start NinjaOne Sync: $($_.Exception.Message)" }
-                Write-LogMessage -API 'Scheduler_Billing' -tenant 'none' -message "Could not start NinjaOne Sync $($_.Exception.Message)" -sev Error
+                Write-LogMessage -API 'NinjaOneSync' -tenant 'none' -message "Could not start NinjaOne Sync $($_.Exception.Message)" -sev Error
             }
         }
         'Hudu' {

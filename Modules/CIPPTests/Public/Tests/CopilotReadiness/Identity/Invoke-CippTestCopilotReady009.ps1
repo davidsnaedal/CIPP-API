@@ -12,9 +12,12 @@ function Invoke-CippTestCopilotReady009 {
 
     try {
         $ReadinessData = Get-CIPPTestData -TenantFilter $Tenant -Type 'CopilotReadinessActivity'
-        $AllUsers = Get-CIPPTestData -TenantFilter $Tenant -Type 'Users'
+        # Plans are streamed: kept for every licensed user they are too large to cache
+        $CopilotUsers = Get-CippCopilotReadinessUsers -Tenant $Tenant
+        $UsersSeen = $CopilotUsers.Seen
+        $LicensedUsers = $CopilotUsers.Licensed
 
-        if (-not $ReadinessData -and -not $AllUsers) {
+        if (-not $ReadinessData -and -not $UsersSeen) {
             Add-CippTestResult -TenantFilter $Tenant -TestId 'CopilotReady009' -TestType 'Identity' -Status 'Skipped' -ResultMarkdown 'No Copilot readiness activity or user data found in database. Data collection may not yet have run for this tenant.' -Risk 'High' -Name 'Majority of users are Copilot-ready (Medium or above)' -UserImpact 'High' -ImplementationEffort 'Medium' -Category 'Copilot Readiness'
             return
         }
@@ -26,10 +29,6 @@ function Invoke-CippTestCopilotReady009 {
             }
         }
 
-        $LicensedUsers = @($AllUsers.Where({
-                $_.userPrincipalName -and $_.accountEnabled -eq $true -and
-                $_.assignedPlans.Where({ $_.capabilityStatus -eq 'Enabled' }, 'First').Count
-            }))
 
         if ($LicensedUsers.Count -eq 0) {
             Add-CippTestResult -TenantFilter $Tenant -TestId 'CopilotReady009' -TestType 'Identity' -Status 'Skipped' -ResultMarkdown 'No licensed active users found in the tenant.' -Risk 'High' -Name 'Majority of users are Copilot-ready (Medium or above)' -UserImpact 'High' -ImplementationEffort 'Medium' -Category 'Copilot Readiness'

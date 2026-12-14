@@ -7,6 +7,9 @@ function Invoke-CippTestZTNA21882 {
 
     try {
         $Groups = Get-CIPPTestData -TenantFilter $Tenant -Type 'Groups'
+        # Members are too large to cache, so only the role-assignable groups are read with them
+        $RoleAssignableIds = @(@($Groups).Where({ $_.isAssignableToRole -eq $true }).id)
+        $RoleAssignableGroups = if ($RoleAssignableIds.Count -gt 0) { @(Get-CIPPTestData -TenantFilter $Tenant -Type 'Groups' -Fields 'id', 'displayName', 'isAssignableToRole', 'members' -Id $RoleAssignableIds) } else { @() }
 
         if (-not $Groups) {
             Add-CippTestResult -TenantFilter $Tenant -TestId 'ZTNA21882' -TestType 'Identity' -Status 'Skipped' -ResultMarkdown 'No data found in database. This may be due to missing required licenses or data collection not yet completed.' -Risk 'Medium' -Name 'No nested groups in PIM for groups' -UserImpact 'Low' -ImplementationEffort 'Medium' -Category 'Access Control'
@@ -16,8 +19,6 @@ function Invoke-CippTestZTNA21882 {
         # Role-assignable groups are the ones eligible for PIM-for-Groups.
         # A nested group member is one without a userPrincipalName (the Groups cache only
         # selects id/displayName/userPrincipalName, so missing UPN strongly implies a group).
-        $RoleAssignableGroups = $Groups.Where({ $_.isAssignableToRole -eq $true })
-
         if ($RoleAssignableGroups.Count -eq 0) {
             Add-CippTestResult -TenantFilter $Tenant -TestId 'ZTNA21882' -TestType 'Identity' -Status 'Passed' -ResultMarkdown 'No role-assignable groups found in the tenant.' -Risk 'Medium' -Name 'No nested groups in PIM for groups' -UserImpact 'Low' -ImplementationEffort 'Medium' -Category 'Access Control'
             return
